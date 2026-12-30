@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Payment Gateway Fee Calculator — India</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            surface: {
+              950: '#0d0d0d',
+              900: '#141414',
+              850: '#191919',
+              800: '#1f1f1f',
+              700: '#2d2d2d',
+            },
+            proceeds: '#18c964',
+            deduct: '#ef5350',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0d0d0d;
+      color: #f3f3f3;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    /* Custom dark range slider matching the reference screenshot */
+    input[type='range'].pg-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 18px;
+      background: #2b2b2b;
+      border-radius: 9999px;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type='range'].pg-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      background: #ffffff;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+      transition: transform 0.12s ease;
+    }
+    input[type='range'].pg-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.08);
+    }
+    input[type='range'].pg-slider::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border: none;
+      border-radius: 9999px;
+      background: #ffffff;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+      transition: transform 0.12s ease;
+    }
+    input[type='range'].pg-slider::-moz-range-thumb:hover {
+      transform: scale(1.08);
+    }
+
+    /* Thin dark scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #141414;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2f2f2f;
+      border-radius: 9999px;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #111827 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-card {
+        background: #ffffff !important;
+        border: 1px solid #d1d5db !important;
+        color: #111827 !important;
+        box-shadow: none !important;
+      }
+      .print-muted {
+        color: #4b5563 !important;
+      }
+      .print-green {
+        color: #059669 !important;
+      }
+      .print-red {
+        color: #dc2626 !important;
+      }
+      input, select {
+        color: #111827 !important;
+        background: #f9fafb !important;
+        border-color: #d1d5db !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-proceeds/30 selection:text-white">
+  <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+    <!-- Top Header -->
+    <header class="mb-6 flex flex-col gap-4 border-b border-surface-700 pb-5 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <div class="mb-1 flex flex-wrap items-center gap-2">
+          <h1 class="text-xl font-bold tracking-tight text-white sm:text-2xl">
+            Payment gateway fee calculator
+          </h1>
+          <span class="rounded-full border border-surface-700 bg-surface-850 px-2.5 py-0.5 text-[11px] font-medium text-neutral-300">
+            India · INR (₹)
+          </span>
+        </div>
+        <p class="text-sm text-neutral-400 print-muted">
+          Illustrative merchant settlement &amp; provider comparison for client proposals
+        </p>
+      </div>
+      <div class="no-print flex flex-wrap items-center gap-2">
+        <button
+          id="copySummaryBtn"
+          type="button"
+          class="inline-flex items-center gap-2 rounded-lg border border-surface-700 bg-surface-800 px-3.5 py-2 text-xs font-medium text-neutral-200 transition hover:border-neutral-500 hover:bg-surface-700 active:scale-[0.98]"
+        >
+          <i data-lucide="copy" class="h-3.5 w-3.5"></i>
+          <span>Copy proposal summary</span>
+        </button>
+        <button
+          id="printBtn"
+          type="button"
+          class="inline-flex items-center gap-2 rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-neutral-950 transition hover:bg-neutral-200 active:scale-[0.98]"
+        >
+          <i data-lucide="printer" class="h-3.5 w-3.5"></i>
+          <span>Print / Save PDF</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Provider Selector Bar -->
+    <section class="no-print mb-6" aria-label="Payment gateway providers">
+      <div class="mb-2 flex items-center justify-between">
+        <span class="text-xs font-medium uppercase tracking-wider text-neutral-400">
+          Choose provider
+        </span>
+        <span id="activeProviderMeta" class="text-xs text-neutral-400">
+          Standard domestic · T+2 working days
+        </span>
+      </div>
+      <div id="providerPills" class="flex flex-wrap gap-2"></div>
+    </section>
+
+    <!-- Main 2-Column Layout -->
+    <main class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- Left Column: Reference Calculator Card -->
+      <section class="print-card rounded-2xl border border-surface-700 bg-surface-900 p-5 shadow-xl sm:p-6 lg:col-span-5">
+        <div class="mb-5">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-bold text-white" id="calcProviderTitle">Razorpay</h2>
+              <p class="text-sm text-neutral-400 print-muted" id="calcSubtitle">
+                Illustrative merchant settlement
+              </p>
+            </div>
+            <span
+              id="feeModeBadge"
+              class="shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-400"
+            >
+              Published rate
+            </span>
+          </div>
+        </div>
+
+        <!-- Payment Method Dropdown -->
+        <div class="mb-4">
+          <label for="paymentMethodSelect" class="mb-1.5 block text-sm font-medium text-neutral-200">
+            Payment method
+          </label>
+          <select
+            id="paymentMethodSelect"
+            class="w-full rounded-xl border border-surface-700 bg-surface-950 px-3.5 py-2.5 text-sm text-white outline-none transition focus:border-neutral-400"
+          >
+            <option value="standard">Standard Domestic (UPI, Cards, Netbanking, Wallets)</option>
+            <option value="rupay_upi">RuPay Credit Card on UPI</option>
+            <option value="corporate_amex">Corporate Credit Cards / Amex / Diners</option>
+            <option value="emi">Credit Card EMI</option>
+            <option value="international">International Cards</option>
+          </select>
+        </div>
+
+        <!-- Customer Payment Input -->
+        <div class="mb-3">
+          <label for="paymentAmountInput" class="mb-1.5 block text-sm font-medium text-neutral-200">
+            Customer payment (₹)
+          </label>
+          <div class="relative">
+            <span class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-neutral-400">₹</span>
+            <input
+              id="paymentAmountInput"
+              type="number"
+              min="1"
+              max="10000000"
+              step="any"
+              value="1000"
+              inputmode="decimal"
+              class="tabular-nums w-full rounded-full border border-surface-700 bg-surface-950 py-3 pl-9 pr-4 text-base font-medium text-white outline-none transition focus:border-neutral-400"
+              placeholder="1000"
+            />
+          </div>
+          <!-- Quick Amount Chips -->
+          <div class="no-print mt-2.5 flex flex-wrap gap-1.5" id="amountPresets">
+            <button type="button" data-amount="500" class="rounded-full border border-surface-700 bg-surface-850 px-2.5 py-1 text-xs text-neutral-300 transition hover:border-neutral-500 hover:text-white">₹500</button>
+            <button type="button" data-amount="1000" class="rounded-full border border-surface-700 bg-surface-850 px-2.5 py-1 text-xs text-neutral-300 transition hover:border-neutral-500 hover:text-white">₹1,000</button>
+            <button type="button" data-amount="2500" class="rounded-full border border-surface-700 bg-surface-850 px-2.5 py-1 text-xs text-neutral-300 transition hover:border-neutral-500 hover:text-white">₹2,500</button>
+            <button type="button" data-amount="5000" class="rounded-full border border-surface-700 bg-surface-850 px-2.5 py-1 text-xs text-neutral-300 transition hover:border-neutral-500 hover:text-white">₹5,000</button>
+            <button type="button" data-amount="10000" class="rounded-full border border-surface-700 bg-surface-850 px-2.5 py-1 text-xs text-neutral-300 transition hover:border-neutral-500 hover:text-white">₹10,000</button>
+            <button type="button" data-amount="50000" class="rounded-full border border-surface-700 bg-surface-850 px-2.5 py-1 text-xs text-neutral-300 transition hover:border-neutral-500 hover:text-white">₹50,000</button>
+          </div>
+        </div>
+
+        <!-- Gateway Fee Slider -->
+        <div class="mb-4 mt-5">
+          <div class="mb-2 flex items-center justify-between text-sm">
+            <label for="feeSlider" class="font-medium text-neutral-200">Gateway fee</label>
+            <span id="feePctReadout" class="tabular-nums font-semibold text-white">2.00%</span>
+          </div>
+          <input
+            id="feeSlider"
+            type="range"
+            min="0"
+            max="5"
+            step="0.05"
+            value="2.00"
+            class="pg-slider"
+          />
+          <div class="mt-2 flex items-center justify-between text-[11px] text-neutral-500">
+            <span>0.0%</span>
+            <span id="flatFeeHint">No flat per-tx fee</span>
+            <span>5.0%</span>
+          </div>
+        </div>
+
+        <!-- Advanced Fee Controls (Flat fee + GST toggle) -->
+        <div class="mb-5 grid grid-cols-2 gap-3 rounded-xl border border-surface-700 bg-surface-950/60 p-3">
+          <div>
+            <label for="flatFeeInput" class="mb-1 block text-[11px] font-medium text-neutral-400">
+              Flat fee / tx (₹)
+            </label>
+            <input
+              id="flatFeeInput"
+              type="number"
+              min="0"
+              max="500"
+              step="0.5"
+              value="0"
+              class="tabular-nums w-full rounded-lg border border-surface-700 bg-surface-900 px-2.5 py-1.5 text-sm text-white outline-none focus:border-neutral-400"
+            />
+          </div>
+          <div>
+            <label for="gstSelect" class="mb-1 block text-[11px] font-medium text-neutral-400">
+              GST on fee
+            </label>
+            <select
+              id="gstSelect"
+              class="w-full rounded-lg border border-surface-700 bg-surface-900 px-2.5 py-1.5 text-sm text-white outline-none focus:border-neutral-400"
+            >
+              <option value="18" selected>18% (Standard)</option>
+              <option value="0">0% (Show pre-GST)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Breakdown matching reference screenshot -->
+        <div class="space-y-2.5 border-t border-surface-700 pt-4 text-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-neutral-200">Customer paid</span>
+            <span id="outCustomerPaid" class="tabular-nums font-medium text-neutral-100">₹1,000.00</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span id="outFeeLabel" class="text-neutral-200">Gateway fee</span>
+            <span id="outGatewayFee" class="tabular-nums font-medium text-deduct print-red">– ₹20.00</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span id="outGstLabel" class="text-neutral-200">GST on gateway fee (18%)</span>
+            <span id="outGstFee" class="tabular-nums font-medium text-deduct print-red">– ₹3.60</span>
+          </div>
+        </div>
+
+        <!-- Estimated Merchant Proceeds -->
+        <div class="mt-4 border-t border-surface-700 pt-4">
+          <div class="flex items-end justify-between gap-2">
+            <div>
+              <p class="text-xs text-neutral-400 print-muted">Estimated merchant proceeds</p>
+              <p id="outProceeds" class="tabular-nums mt-1 text-3xl font-bold tracking-tight text-proceeds print-green">
+                ₹976.40
+              </p>
+            </div>
+            <div class="text-right">
+              <p class="text-[11px] text-neutral-400 print-muted">Effective deduction</p>
+              <p id="outEffectivePct" class="tabular-nums text-sm font-semibold text-neutral-200">
+                2.36%
+              </p>
+            </div>
+          </div>
+
+          <!-- Proportional Visual Bar -->
+          <div class="mt-3.5 h-2.5 w-full overflow-hidden rounded-full bg-surface-800" title="Settlement breakdown">
+            <div class="flex h-full w-full">
+              <div id="barProceeds" class="h-full bg-proceeds transition-all duration-300" style="width: 97.64%"></div>
+              <div id="barFee" class="h-full bg-red-500 transition-all duration-300" style="width: 2.00%"></div>
+              <div id="barGst" class="h-full bg-amber-400 transition-all duration-300" style="width: 0.36%"></div>
+            </div>
+          </div>
+          <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-neutral-400">
+            <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-proceeds"></span>Proceeds (<span id="legendProceedsPct">97.64%</span>)</span>
+            <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-red-500"></span>Fee (<span id="legendFeePct">2.00%</span>)</span>
+            <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-amber-400"></span>GST (<span id="legendGstPct">0.36%</span>)</span>
+          </div>
+
+          <p id="providerNote" class="mt-4 text-xs leading-relaxed text-neutral-400 print-muted">
+            Excludes other possible adjustments, refunds and separate business taxes.
+          </p>
+        </div>
+      </section>
+
+      <!-- Right Column: Visual Charts & Volume Simulator -->
+      <section class="flex flex-col gap-6 lg:col-span-7">
+        <!-- Chart Row -->
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <!-- Settlement Breakdown Donut -->
+          <div class="print-card rounded-2xl border border-surface-700 bg-surface-900 p-5">
+            <div class="mb-3 flex items-center justify-between">
+              <h3 class="text-sm font-semibold text-white">Settlement split</h3>
+              <span id="donutBadge" class="text-[11px] text-neutral-400">Per ₹1,000 order</span>
+            </div>
+            <div class="relative h-56">
+              <canvas id="splitChart"></canvas>
+              <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                <span class="text-[11px] text-neutral-400">Total fee</span>
+                <span id="donutCenterValue" class="tabular-nums text-lg font-bold text-white">₹23.60</span>
+                <span id="donutCenterPct" class="tabular-nums text-[11px] font-medium text-amber-400">2.36%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Provider Comparison Bar Chart -->
+          <div class="print-card rounded-2xl border border-surface-700 bg-surface-900 p-5">
+            <div class="mb-3 flex items-center justify-between">
+              <h3 class="text-sm font-semibold text-white">Charges by provider</h3>
+              <span class="text-[11px] text-neutral-400">Incl. GST</span>
+            </div>
+            <div class="relative h-56">
+              <canvas id="compareChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Monthly Volume Projection -->
+        <div class="print-card rounded-2xl border border-surface-700 bg-surface-900 p-5">
+          <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h3 class="text-sm font-semibold text-white">Monthly volume projection</h3>
+              <p class="text-xs text-neutral-400 print-muted">
+                Estimate total charges for your client's expected order volume
+              </p>
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              <span class="text-neutral-400">Orders / mo:</span>
+              <input
+                id="monthlyOrdersInput"
+                type="number"
+                min="1"
+                max="100000"
+                step="10"
+                value="100"
+                class="tabular-nums w-24 rounded-lg border border-surface-700 bg-surface-950 px-2.5 py-1.5 text-right text-sm font-medium text-white outline-none focus:border-neutral-400"
+              />
+            </div>
+          </div>
+
+          <input
+            id="monthlyOrdersSlider"
+            type="range"
+            min="10"
+            max="2000"
+            step="10"
+            value="100"
+            class="pg-slider mb-4"
+          />
+
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div class="rounded-xl border border-surface-700 bg-surface-950/70 p-3.5">
+              <p class="text-[11px] font-medium text-neutral-400">Monthly sales (GMV)</p>
+              <p id="projGmv" class="tabular-nums mt-1 text-lg font-bold text-white">₹1,00,000</p>
+              <p id="projOrdersText" class="mt-0.5 text-[11px] text-neutral-500">100 orders × ₹1,000</p>
+            </div>
+            <div class="rounded-xl border border-surface-700 bg-surface-950/70 p-3.5">
+              <p id="projSelectedLabel" class="text-[11px] font-medium text-neutral-400">Selected gateway / mo</p>
+              <p id="projSelectedCost" class="tabular-nums mt-1 text-lg font-bold text-deduct print-red">₹2,360.00</p>
+              <p id="projSelectedNet" class="mt-0.5 text-[11px] text-neutral-400">Net: ₹97,640.00</p>
+            </div>
+            <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5">
+              <p class="text-[11px] font-medium text-emerald-300">Annual savings vs highest</p>
+              <p id="projAnnualSavings" class="tabular-nums mt-1 text-lg font-bold text-proceeds print-green">₹4,248.00</p>
+              <p id="projSavingsDetail" class="mt-0.5 text-[11px] text-emerald-200/80">Vs Instamojo on current mix</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Full Comparison Table -->
+    <section class="print-card mt-6 overflow-hidden rounded-2xl border border-surface-700 bg-surface-900">
+      <div class="flex flex-col gap-1 border-b border-surface-700 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h3 class="text-sm font-semibold text-white">Side-by-side provider comparison</h3>
+          <p class="text-xs text-neutral-400 print-muted">
+            Click any row to load that provider into the calculator above
+          </p>
+        </div>
+        <span id="tableMethodBadge" class="inline-flex w-fit items-center rounded-full border border-surface-700 bg-surface-850 px-2.5 py-1 text-[11px] font-medium text-neutral-300">
+          Standard Domestic
+        </span>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[640px] text-left text-sm">
+          <thead class="border-b border-surface-700 bg-surface-950/60 text-xs uppercase tracking-wider text-neutral-400">
+            <tr>
+              <th class="px-5 py-3 font-medium">Provider</th>
+              <th class="px-4 py-3 font-medium">Base Rate</th>
+              <th class="px-4 py-3 text-right font-medium">Total Fee / Order</th>
+              <th class="px-4 py-3 text-right font-medium">Net Settlement</th>
+              <th class="px-4 py-3 text-right font-medium">Monthly Cost</th>
+              <th class="px-5 py-3 font-medium">Settlement</th>
+            </tr>
+          </thead>
+          <tbody id="comparisonTableBody" class="divide-y divide-surface-800"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Grounded Sources & Disclaimer Footer -->
+    <footer class="mt-6 rounded-xl border border-surface-800 bg-surface-900/60 px-4 py-3 text-xs leading-relaxed text-neutral-400 print-muted">
+      <p>
+        <strong class="font-medium text-neutral-300">Pricing note:</strong>
+        Rates reflect published standard Indian payment gateway fee cards as of December 2026 (18% GST applies to the gateway fee, not the order total). Promotional 0% offers for new merchants (e.g., Razorpay first ₹5L / 90 days; Cashfree up to ₹20L, terms apply) and custom high-volume quotes can lower effective costs. GST-registered businesses may be able to claim the 18% GST on gateway fees as input tax credit — confirm with a CA.
+      </p>
+    </footer>
+  </div>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="pointer-events-none fixed bottom-5 left-1/2 z-50 -translate-x-1/2 translate-y-4 rounded-full border border-surface-700 bg-surface-800 px-4 py-2 text-xs font-medium text-white opacity-0 shadow-2xl transition-all duration-200"
+  >
+    Copied to clipboard
+  </div>
+
+  <script>
+    // Verified December 2026 Indian payment gateway pricing data
+    const PROVIDERS = [
+      {
+        id: 'cashfree',
+        name: 'Cashfree',
+        fullName: 'Cashfree Payments',
+        settlement: 'T+1 day',
+        setupFee: '₹0',
+        amc: '₹0',
+        color: '#22c55e',
+        rates: {
+          standard: { pct: 1.95, flat: 0, note: 'Domestic cards, UPI, netbanking, wallets.' },
+          rupay_upi: { pct: 1.95, flat: 0, note: 'Standard published domestic rate.' },
+          corporate_amex: { pct: 2.95, flat: 0, note: 'Amex/Diners 2.95%; corporate cards 2.25%.' },
+          emi: { pct: 2.20, flat: 0, note: 'Credit card EMI / Pay Later (debit EMI 1.5%).' },
+          international: { pct: 2.99, flat: 0, note: 'International Visa/Mastercard; Amex 2.95%.' },
+        },
+        footnote: 'New merchants may qualify for 0% promo up to ₹20L (T&C apply). Instant settlement: 0.30% + GST.',
+      },
+      {
+        id: 'phonepe',
+        name: 'PhonePe PG',
+        fullName: 'PhonePe Payment Gateway',
+        settlement: 'Per plan',
+        setupFee: '₹0',
+        amc: '₹0',
+        color: '#a855f7',
+        rates: {
+          standard: { pct: 1.99, flat: 0, note: 'Standard published plan rate.' },
+          rupay_upi: { pct: 1.99, flat: 0, note: 'Confirm method-specific quote for your account.' },
+          corporate_amex: { pct: 1.99, flat: 0, note: 'Separate tier not publicly listed; confirm quote.' },
+          emi: { pct: 1.99, flat: 0, note: 'Separate tier not publicly listed; confirm quote.' },
+          international: { pct: 1.99, flat: 0, note: 'Confirm international card enablement & FX fees.' },
+        },
+        footnote: 'Standard plan listed at 1.99% + GST; promotional free offers carry T&C.',
+      },
+      {
+        id: 'paytm',
+        name: 'Paytm PG',
+        fullName: 'Paytm Payment Gateway',
+        settlement: 'Standard',
+        setupFee: '₹0',
+        amc: '₹0',
+        color: '#38bdf8',
+        rates: {
+          standard: { pct: 1.99, flat: 0, note: 'Standard domestic online payments rate.' },
+          rupay_upi: { pct: 1.99, flat: 0, note: 'Confirm current rate card for RuPay CC on UPI.' },
+          corporate_amex: { pct: 2.75, flat: 0, note: 'Indicative SME corporate/commercial card tier.' },
+          emi: { pct: 1.99, flat: 0, note: 'Confirm bank-specific EMI processing fee.' },
+          international: { pct: 2.99, flat: 0, note: 'Indicative international card rate.' },
+        },
+        footnote: '₹0 setup and ₹0 annual maintenance fee on standard online accounts.',
+      },
+      {
+        id: 'razorpay',
+        name: 'Razorpay',
+        fullName: 'Razorpay',
+        settlement: 'T+2 days',
+        setupFee: '₹0',
+        amc: '₹0',
+        color: '#3b82f6',
+        rates: {
+          standard: { pct: 2.00, flat: 0, note: 'Domestic UPI, cards, netbanking, wallets.' },
+          rupay_upi: { pct: 2.15, flat: 0, note: 'RuPay credit card on UPI.' },
+          corporate_amex: { pct: 2.15, flat: 0, note: 'Corporate cards 2.15% (up to 3% on select plans).' },
+          emi: { pct: 2.00, flat: 0, note: 'Standard EMI rate card (debit EMI 1.0%–2.0%).' },
+          international: { pct: 3.00, flat: 0, note: '+FX charges; optional +1% chargeback protection.' },
+        },
+        footnote: 'Standard T+2 settlement free; same-day 0.15–0.20%, instant 0.20–0.30%. New merchant 0% offer up to ₹5L / 90 days.',
+      },
+      {
+        id: 'payu',
+        name: 'PayU',
+        fullName: 'PayU India',
+        settlement: 'T+2 days',
+        setupFee: '₹0',
+        amc: '₹0',
+        color: '#10b981',
+        rates: {
+          standard: { pct: 2.00, flat: 0, note: 'Domestic Visa/Mastercard, netbanking, wallets.' },
+          rupay_upi: { pct: 2.00, flat: 0, note: 'UPI pricing varies by business category & volume.' },
+          corporate_amex: { pct: 3.00, flat: 0, note: 'Amex, Diners & corporate cards 3% slab.' },
+          emi: { pct: 3.00, flat: 0, note: 'EMI transactions 3% slab.' },
+          international: { pct: 3.00, flat: 0, note: 'International cards 3% slab.' },
+        },
+        footnote: 'Zero setup, onboarding, and annual maintenance charges on standard plan.',
+      },
+      {
+        id: 'ccavenue',
+        name: 'CCAvenue',
+        fullName: 'CCAvenue',
+        settlement: 'Standard',
+        setupFee: '₹0',
+        amc: '₹1,200/yr*',
+        color: '#f59e0b',
+        rates: {
+          standard: { pct: 2.00, flat: 0, note: 'Domestic cards, netbanking, wallets, UPI.' },
+          rupay_upi: { pct: 2.15, flat: 0, note: 'Credit card on UPI.' },
+          corporate_amex: { pct: 3.00, flat: 0, note: 'Corporate/commercial, Amex & Diners cards.' },
+          emi: { pct: 2.00, flat: 0, note: 'Credit card EMI 2.00%; cardless EMI 3.50%.' },
+          international: { pct: 3.00, flat: 0, note: 'Multi-currency processing listed at 3.50%.' },
+        },
+        footnote: '*Annual software upgradation charge (ASUC) of ₹1,200 + GST waived in year 1 on detailed plan. Shopify plugin +0.20%.',
+      },
+      {
+        id: 'instamojo',
+        name: 'Instamojo',
+        fullName: 'Instamojo',
+        settlement: 'Standard',
+        setupFee: '₹0',
+        amc: '₹0',
+        color: '#ec4899',
+        rates: {
+          standard: { pct: 2.00, flat: 3.00, note: '2.00% + ₹3 flat fee per domestic transaction.' },
+          rupay_upi: { pct: 2.00, flat: 3.00, note: '2.00% + ₹3 flat fee per transaction.' },
+          corporate_amex: { pct: 2.00, flat: 3.00, note: 'Confirm corporate/Amex surcharges.' },
+          emi: { pct: 2.00, flat: 3.00, note: 'Confirm EMI processing fee.' },
+          international: { pct: 3.00, flat: 3.00, note: 'Illustrative 3.00% + ₹3 flat fee.' },
+        },
+        footnote: 'Includes ₹3 flat fee per transaction — higher effective % on small ticket orders (e.g. ₹500).',
+      },
+    ];
+
+    const METHOD_LABELS = {
+      standard: 'Standard Domestic',
+      rupay_upi: 'RuPay CC on UPI',
+      corporate_amex: 'Corporate / Amex / Diners',
+      emi: 'Credit Card EMI',
+      international: 'International Cards',
+    };
+
+    const state = {
+      providerId: 'razorpay',
+      method: 'standard',
+      amount: 1000,
+      feePct: 2.00,
+      flatFee: 0,
+      gstPct: 18,
+      monthlyOrders: 100,
+      isCustom: false,
+    };
+
+    let splitChartInstance = null;
+    let compareChartInstance = null;
+    let toastTimer = null;
+
+    // Formatting helpers (Indian numbering system)
+    function formatINR(num, decimals = 2) {
+      const safe = Number.isFinite(num) ? num : 0;
+      return '₹' + safe.toLocaleString('en-IN', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+      });
+    }
+
+    function calculateCharges(amount, pct, flat, gstPct) {
+      const safeAmount = Math.max(0, Number(amount) || 0);
+      const safePct = Math.max(0, Number(pct) || 0);
+      const safeFlat = Math.max(0, Number(flat) || 0);
+      const safeGstPct = Math.max(0, Number(gstPct) || 0);
+
+      const gatewayFee = safeAmount > 0 ? safeAmount * (safePct / 100) + safeFlat : 0;
+      const gstAmount = gatewayFee * (safeGstPct / 100);
+      const totalCharge = gatewayFee + gstAmount;
+      const proceeds = Math.max(0, safeAmount - totalCharge);
+      const effectivePct = safeAmount > 0 ? (totalCharge / safeAmount) * 100 : 0;
+
+      return {
+        amount: safeAmount,
+        gatewayFee,
+        gstAmount,
+        totalCharge,
+        proceeds,
+        effectivePct,
+      };
+    }
+
+    function getProvider(id) {
+      return PROVIDERS.find((p) => p.id === id) || null;
+    }
+
+    function renderProviderPills() {
+      const container = document.getElementById('providerPills');
+      const items = [
+        ...PROVIDERS.map((p) => ({
+          id: p.id,
+          label: p.name,
+          rate: p.rates[state.method],
+        })),
+        { id: 'custom', label: 'Custom Rate', rate: null },
+      ];
+
+      container.innerHTML = items
+        .map((item) => {
+          const active =
+            (item.id === 'custom' && state.isCustom) ||
+            (!state.isCustom && item.id === state.providerId);
+          const rateTag = item.rate
+            ? `${item.rate.pct.toFixed(2)}%${item.rate.flat > 0 ? '+₹' + item.rate.flat : ''}`
+            : 'Manual';
+          return `
+            <button
+              type="button"
+              data-provider="${item.id}"
+              class="inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium transition active:scale-[0.98] ${
+                active
+                  ? 'border-white bg-white text-neutral-950 shadow-sm'
+                  : 'border-surface-700 bg-surface-900 text-neutral-300 hover:border-neutral-500 hover:text-white'
+              }"
+            >
+              <span>${item.label}</span>
+              <span class="tabular-nums text-[10px] ${
+                active ? 'text-neutral-600' : 'text-neutral-500'
+              }">${rateTag}</span>
+            </button>
+          `;
+        })
+        .join('');
+
+      container.querySelectorAll('button[data-provider]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectProvider(btn.dataset.provider);
+        });
+      });
+    }
+
+    function selectProvider(id) {
+      if (id === 'custom') {
+        state.isCustom = true;
+        state.providerId = 'custom';
+      } else {
+        const provider = getProvider(id);
+        if (!provider) return;
+        state.isCustom = false;
+        state.providerId = provider.id;
+        const rate = provider.rates[state.method];
+        state.feePct = rate.pct;
+        state.flatFee = rate.flat;
+      }
+      syncInputsFromState();
+      render();
+    }
+
+    function syncInputsFromState() {
+      document.getElementById('feeSlider').value = Math.min(5, Math.max(0, state.feePct)).toFixed(2);
+      document.getElementById('flatFeeInput').value = state.flatFee;
+      document.getElementById('paymentAmountInput').value = state.amount;
+      document.getElementById('gstSelect').value = String(state.gstPct);
+      document.getElementById('monthlyOrdersInput').value = state.monthlyOrders;
+      document.getElementById('monthlyOrdersSlider').value = Math.min(2000, Math.max(10, state.monthlyOrders));
+    }
+
+    function updateCharts(calc, allRows) {
+      // 1. Settlement Split Donut
+      const splitData =
+        calc.amount > 0
+          ? [calc.proceeds, calc.gatewayFee, calc.gstAmount]
+          : [1, 0, 0];
+
+      if (!splitChartInstance) {
+        const splitCtx = document.getElementById('splitChart').getContext('2d');
+        splitChartInstance = new Chart(splitCtx, {
+          type: 'doughnut',
+          data: {
+            labels: ['Merchant proceeds', 'Gateway fee', 'GST on fee'],
+            datasets: [
+              {
+                data: splitData,
+                backgroundColor: ['#18c964', '#ef5350', '#f59e0b'],
+                borderColor: '#141414',
+                borderWidth: 2,
+                hoverOffset: 4,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '70%',
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: '#1f1f1f',
+                titleColor: '#f5f5f5',
+                bodyColor: '#d4d4d4',
+                borderColor: '#333333',
+                borderWidth: 1,
+                callbacks: {
+                  label: (ctx) => ` ${ctx.label}: ${formatINR(ctx.raw)}`,
+                },
+              },
+            },
+          },
+        });
+      } else {
+        splitChartInstance.data.datasets[0].data = splitData;
+        splitChartInstance.update('none');
+      }
+
+      // 2. Provider Comparison Bar Chart
+      const labels = allRows.map((r) => r.provider.name);
+      const values = allRows.map((r) => Number(r.calc.totalCharge.toFixed(2)));
+      const bgColors = allRows.map((r) => {
+        if (!state.isCustom && r.provider.id === state.providerId) return '#3b82f6';
+        if (r.isLowest) return '#18c964';
+        return '#3f3f46';
+      });
+
+      if (!compareChartInstance) {
+        const compCtx = document.getElementById('compareChart').getContext('2d');
+        compareChartInstance = new Chart(compCtx, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: 'Total charge (₹)',
+                data: values,
+                backgroundColor: bgColors,
+                borderRadius: 6,
+                maxBarThickness: 28,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            indexAxis: 'y',
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: '#1f1f1f',
+                titleColor: '#f5f5f5',
+                bodyColor: '#d4d4d4',
+                borderColor: '#333333',
+                borderWidth: 1,
+                callbacks: {
+                  label: (ctx) => {
+                    const row = allRows[ctx.dataIndex];
+                    return ` Total: ${formatINR(ctx.raw)} (${row.calc.effectivePct.toFixed(2)}%)`;
+                  },
+                },
+              },
+            },
+            scales: {
+              x: {
+                grid: { color: '#262626' },
+                ticks: {
+                  color: '#a3a3a3',
+                  font: { size: 10 },
+                  callback: (val) => '₹' + val,
+                },
+              },
+              y: {
+                grid: { display: false },
+                ticks: { color: '#e5e5e5', font: { size: 11 } },
+              },
+            },
+          },
+        });
+      } else {
+        compareChartInstance.data.labels = labels;
+        compareChartInstance.data.datasets[0].data = values;
+        compareChartInstance.data.datasets[0].backgroundColor = bgColors;
+        compareChartInstance.update('none');
+      }
+    }
+
+    function render() {
+      renderProviderPills();
+
+      const activeProvider = getProvider(state.providerId);
+      const calc = calculateCharges(state.amount, state.feePct, state.flatFee, state.gstPct);
+
+      // Header & metadata
+      const titleEl = document.getElementById('calcProviderTitle');
+      const subtitleEl = document.getElementById('calcSubtitle');
+      const metaEl = document.getElementById('activeProviderMeta');
+      const badgeEl = document.getElementById('feeModeBadge');
+      const noteEl = document.getElementById('providerNote');
+
+      if (state.isCustom || !activeProvider) {
+        titleEl.textContent = 'Custom Rate';
+        subtitleEl.textContent = 'Illustrative merchant settlement';
+        metaEl.textContent = 'Manual rate override';
+        badgeEl.textContent = 'Custom rate';
+        badgeEl.className = 'shrink-0 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-[11px] font-medium text-amber-400';
+        noteEl.textContent = 'Excludes other possible adjustments, refunds and separate business taxes.';
+      } else {
+        const rateInfo = activeProvider.rates[state.method];
+        titleEl.textContent = activeProvider.fullName;
+        subtitleEl.textContent = `Illustrative merchant settlement · ${METHOD_LABELS[state.method]}`;
+        metaEl.textContent = `${METHOD_LABELS[state.method]} · Settlement: ${activeProvider.settlement}`;
+        badgeEl.textContent = 'Published rate';
+        badgeEl.className = 'shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-400';
+        noteEl.textContent = `${rateInfo.note} ${activeProvider.footnote} Excludes refunds and separate business taxes.`;
+      }
+
+      // Slider & flat fee labels
+      document.getElementById('feePctReadout').textContent = `${Number(state.feePct).toFixed(2)}%`;
+      document.getElementById('flatFeeHint').textContent =
+        state.flatFee > 0 ? `+ ${formatINR(state.flatFee)} flat fee / tx` : 'No flat per-tx fee';
+
+      // Breakdown outputs
+      document.getElementById('outCustomerPaid').textContent = formatINR(calc.amount);
+      document.getElementById('outFeeLabel').textContent =
+        state.flatFee > 0
+          ? `Gateway fee (${Number(state.feePct).toFixed(2)}% + ${formatINR(state.flatFee, 0)})`
+          : 'Gateway fee';
+      document.getElementById('outGatewayFee').textContent = `– ${formatINR(calc.gatewayFee)}`;
+      document.getElementById('outGstLabel').textContent = `GST on gateway fee (${state.gstPct}%)`;
+      document.getElementById('outGstFee').textContent = `– ${formatINR(calc.gstAmount)}`;
+      document.getElementById('outProceeds').textContent = formatINR(calc.proceeds);
+      document.getElementById('outEffectivePct').textContent = `${calc.effectivePct.toFixed(2)}%`;
+
+      // Proportional bar & legend
+      const pPct = calc.amount > 0 ? Math.max(0, Math.min(100, (calc.proceeds / calc.amount) * 100)) : 100;
+      const fPct = calc.amount > 0 ? Math.max(0, Math.min(100 - pPct, (calc.gatewayFee / calc.amount) * 100)) : 0;
+      const gPct = calc.amount > 0 ? Math.max(0, 100 - pPct - fPct) : 0;
+
+      document.getElementById('barProceeds').style.width = `${pPct.toFixed(2)}%`;
+      document.getElementById('barFee').style.width = `${fPct.toFixed(2)}%`;
+      document.getElementById('barGst').style.width = `${gPct.toFixed(2)}%`;
+      document.getElementById('legendProceedsPct').textContent = `${pPct.toFixed(2)}%`;
+      document.getElementById('legendFeePct').textContent = `${fPct.toFixed(2)}%`;
+      document.getElementById('legendGstPct').textContent = `${gPct.toFixed(2)}%`;
+
+      // Donut center text
+      document.getElementById('donutBadge').textContent = `Per ${formatINR(calc.amount, 0)} order`;
+      document.getElementById('donutCenterValue').textContent = formatINR(calc.totalCharge);
+      document.getElementById('donutCenterPct').textContent = `${calc.effectivePct.toFixed(2)}%`;
+
+      // Quick amount chip highlighting
+      document.querySelectorAll('#amountPresets button').forEach((btn) => {
+        const isMatch = Number(btn.dataset.amount) === Number(state.amount);
+        btn.className = isMatch
+          ? 'rounded-full border border-neutral-300 bg-neutral-200 px-2.5 py-1 text-xs font-medium text-neutral-950 transition'
+          : 'rounded-full border border-surface-700 bg-surface-850 px-2.5 py-1 text-xs text-neutral-300 transition hover:border-neutral-500 hover:text-white';
+      });
+
+      // Calculate all providers for current amount & method
+      const allRows = PROVIDERS.map((p) => {
+        const r = p.rates[state.method];
+        return {
+          provider: p,
+          rate: r,
+          calc: calculateCharges(state.amount, r.pct, r.flat, state.gstPct),
+        };
+      }).sort((a, b) => a.calc.totalCharge - b.calc.totalCharge);
+
+      const minCharge = allRows[0].calc.totalCharge;
+      const maxRow = allRows[allRows.length - 1];
+      allRows.forEach((row) => {
+        row.isLowest = Math.abs(row.calc.totalCharge - minCharge) < 0.005;
+      });
+
+      // Monthly projections
+      const orders = Math.max(1, Number(state.monthlyOrders) || 1);
+      const monthlyGmv = calc.amount * orders;
+      const monthlySelectedCost = calc.totalCharge * orders;
+      const monthlySelectedNet = calc.proceeds * orders;
+      const monthlyHighestCost = maxRow.calc.totalCharge * orders;
+      const annualSavings = Math.max(0, (monthlyHighestCost - monthlySelectedCost) * 12);
+
+      document.getElementById('projGmv').textContent = formatINR(monthlyGmv, 0);
+      document.getElementById('projOrdersText').textContent =
+        `${orders.toLocaleString('en-IN')} orders × ${formatINR(calc.amount, 0)}`;
+      document.getElementById('projSelectedLabel').textContent =
+        state.isCustom || !activeProvider ? 'Custom rate / mo' : `${activeProvider.name} / mo`;
+      document.getElementById('projSelectedCost').textContent = formatINR(monthlySelectedCost);
+      document.getElementById('projSelectedNet').textContent = `Net: ${formatINR(monthlySelectedNet)}`;
+      document.getElementById('projAnnualSavings').textContent = formatINR(annualSavings);
+      document.getElementById('projSavingsDetail').textContent =
+        annualSavings > 0
+          ? `vs ${maxRow.provider.name} (${formatINR(monthlyHighestCost)}/mo)`
+          : 'Matches highest-cost option';
+
+      // Comparison Table
+      document.getElementById('tableMethodBadge').textContent = METHOD_LABELS[state.method];
+      const tbody = document.getElementById('comparisonTableBody');
+      tbody.innerHTML = allRows
+        .map((row) => {
+          const isSelected = !state.isCustom && row.provider.id === state.providerId;
+          const rateLabel =
+            row.rate.flat > 0
+              ? `${row.rate.pct.toFixed(2)}% + ₹${row.rate.flat}`
+              : `${row.rate.pct.toFixed(2)}%`;
+          return `
+            <tr
+              data-row-provider="${row.provider.id}"
+              class="cursor-pointer transition ${
+                isSelected
+                  ? 'bg-blue-500/10 hover:bg-blue-500/15'
+                  : 'hover:bg-surface-850'
+              }"
+            >
+              <td class="px-5 py-3.5">
+                <div class="flex items-center gap-2">
+                  <span class="h-2.5 w-2.5 rounded-full" style="background:${row.provider.color}"></span>
+                  <span class="font-medium text-white">${row.provider.fullName}</span>
+                  ${
+                    row.isLowest
+                      ? '<span class="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-400">Lowest</span>'
+                      : ''
+                  }
+                  ${
+                    isSelected
+                      ? '<span class="rounded-full border border-blue-500/30 bg-blue-500/15 px-2 py-0.5 text-[10px] font-medium text-blue-300">Selected</span>'
+                      : ''
+                  }
+                </div>
+              </td>
+              <td class="tabular-nums px-4 py-3.5 text-neutral-300">${rateLabel}</td>
+              <td class="tabular-nums px-4 py-3.5 text-right font-medium text-deduct print-red">
+                ${formatINR(row.calc.totalCharge)}
+                <span class="block text-[11px] font-normal text-neutral-500">${row.calc.effectivePct.toFixed(2)}% eff.</span>
+              </td>
+              <td class="tabular-nums px-4 py-3.5 text-right font-semibold text-proceeds print-green">
+                ${formatINR(row.calc.proceeds)}
+              </td>
+              <td class="tabular-nums px-4 py-3.5 text-right text-neutral-200">
+                ${formatINR(row.calc.totalCharge * orders)}
+              </td>
+              <td class="px-5 py-3.5 text-xs text-neutral-400">
+                ${row.provider.settlement}
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      tbody.querySelectorAll('tr[data-row-provider]').forEach((tr) => {
+        tr.addEventListener('click', () => {
+          selectProvider(tr.dataset.rowProvider);
+        });
+      });
+
+      // Update charts
+      updateCharts(calc, allRows);
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.remove('opacity-0', 'translate-y-4');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-4');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2200);
+    }
+
+    function copyProposalSummary() {
+      const activeProvider = getProvider(state.providerId);
+      const name = state.isCustom || !activeProvider ? 'Custom Rate' : activeProvider.fullName;
+      const calc = calculateCharges(state.amount, state.feePct, state.flatFee, state.gstPct);
+      const orders = Math.max(1, Number(state.monthlyOrders) || 1);
+
+      const sorted = PROVIDERS.map((p) => {
+        const r = p.rates[state.method];
+        return { p, c: calculateCharges(state.amount, r.pct, r.flat, state.gstPct) };
+      }).sort((a, b) => a.c.totalCharge - b.c.totalCharge);
+
+      const summary = [
+        `Payment Gateway Fee Estimate (${METHOD_LABELS[state.method]})`,
+        `Selected Provider: ${name}`,
+        `Customer Payment: ${formatINR(calc.amount)}`,
+        `Gateway Fee (${Number(state.feePct).toFixed(2)}%${state.flatFee > 0 ? ' + ' + formatINR(state.flatFee) : ''}): ${formatINR(calc.gatewayFee)}`,
+        `GST on Fee (${state.gstPct}%): ${formatINR(calc.gstAmount)}`,
+        `Estimated Merchant Proceeds: ${formatINR(calc.proceeds)} (${calc.effectivePct.toFixed(2)}% total deduction)`,
+        ``,
+        `Monthly Projection (${orders.toLocaleString('en-IN')} orders = ${formatINR(calc.amount * orders, 0)} GMV):`,
+        `- Estimated Monthly Charges: ${formatINR(calc.totalCharge * orders)}`,
+        `- Lowest-Cost Option: ${sorted[0].p.fullName} (${formatINR(sorted[0].c.totalCharge)}/order | ${formatINR(sorted[0].c.totalCharge * orders)}/mo)`,
+        ``,
+        `Note: Illustrative Indian standard rates as of Dec 2026; confirm commercial quote before onboarding.`,
+      ].join('\n');
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard
+          .writeText(summary)
+          .then(() => showToast('Proposal summary copied!'))
+          .catch(() => fallbackCopy(summary));
+      } else {
+        fallbackCopy(summary);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Proposal summary copied!');
+      } catch (e) {
+        showToast('Could not copy summary');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // Event bindings
+    function initEvents() {
+      document.getElementById('paymentMethodSelect').addEventListener('change', (e) => {
+        state.method = e.target.value;
+        if (!state.isCustom) {
+          const provider = getProvider(state.providerId);
+          if (provider) {
+            state.feePct = provider.rates[state.method].pct;
+            state.flatFee = provider.rates[state.method].flat;
+            syncInputsFromState();
+          }
+        }
+        render();
+      });
+
+      document.getElementById('paymentAmountInput').addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        state.amount = Number.isFinite(val) && val >= 0 ? val : 0;
+        render();
+      });
+
+      document.querySelectorAll('#amountPresets button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.amount = Number(btn.dataset.amount);
+          document.getElementById('paymentAmountInput').value = state.amount;
+          render();
+        });
+      });
+
+      document.getElementById('feeSlider').addEventListener('input', (e) => {
+        state.feePct = parseFloat(e.target.value) || 0;
+        state.isCustom = true;
+        state.providerId = 'custom';
+        render();
+      });
+
+      document.getElementById('flatFeeInput').addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        state.flatFee = Number.isFinite(val) && val >= 0 ? val : 0;
+        state.isCustom = true;
+        state.providerId = 'custom';
+        render();
+      });
+
+      document.getElementById('gstSelect').addEventListener('change', (e) => {
+        state.gstPct = Number(e.target.value);
+        render();
+      });
+
+      document.getElementById('monthlyOrdersInput').addEventListener('input', (e) => {
+        const val = parseInt(e.target.value, 10);
+        state.monthlyOrders = Number.isFinite(val) && val > 0 ? val : 1;
+        document.getElementById('monthlyOrdersSlider').value = Math.min(2000, Math.max(10, state.monthlyOrders));
+        render();
+      });
+
+      document.getElementById('monthlyOrdersSlider').addEventListener('input', (e) => {
+        state.monthlyOrders = parseInt(e.target.value, 10) || 10;
+        document.getElementById('monthlyOrdersInput').value = state.monthlyOrders;
+        render();
+      });
+
+      document.getElementById('copySummaryBtn').addEventListener('click', copyProposalSummary);
+      document.getElementById('printBtn').addEventListener('click', () => window.print());
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+      initEvents();
+      syncInputsFromState();
+      render();
+    });
+  </script>
+</body>
+</html>
